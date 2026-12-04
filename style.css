@@ -1,0 +1,25 @@
+:root{--bg:#1d2a44;--panel:#27385c;--acc:#f2b134;--ko:#d1495b;--ok:#3fa66b}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:#f5f5f5}
+header{text-align:center;padding:10px}h1{margin:0;color:var(--acc)}header p{margin:2px;opacity:.7}
+button{background:var(--acc);color:#222;border:0;border-radius:8px;padding:9px 14px;font-weight:700;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}button.on{background:var(--ko);color:#fff}
+input[type=text],#code{padding:9px;border-radius:8px;border:0;font-size:1rem;width:110px;text-transform:uppercase;text-align:center}
+#menu{max-width:420px;margin:20px auto;display:flex;flex-direction:column;gap:12px;padding:0 16px;text-align:center}
+.row{display:flex;gap:8px;justify-content:center}
+.bar{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;padding:6px 12px}
+main{display:flex;flex-wrap:wrap;gap:14px;padding:10px 14px;max-width:1400px;margin:auto}
+#board{flex:4 1 560px;display:grid;grid-template-columns:repeat(7,1fr);gap:8px;align-content:start}
+.card{position:relative;aspect-ratio:3/4;border-radius:6px;overflow:hidden;cursor:pointer;background:#394867;border:3px solid transparent}
+.card img{width:100%;height:100%;display:block;object-fit:cover}
+.card.down img{opacity:.07}.card.down::after{content:"✖";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:2rem;color:#9aa8c7}
+.card.mine{border-color:var(--ok)}.guessing .card{border-color:var(--ko)}
+aside{flex:1 1 250px;background:var(--panel);border-radius:12px;padding:12px;max-height:85vh;overflow:auto}
+h2{font-size:1rem;margin:6px 0}
+#questions{display:flex;flex-direction:column;gap:5px}
+#questions button{text-align:left;background:#3c5080;color:#fff;font-weight:500;font-size:.85rem;padding:7px 10px}#questions button:disabled{background:#2c3a5c}
+#mine{display:flex;gap:10px;align-items:center;margin-bottom:8px}#mine img{width:60px;border-radius:5px;border:2px solid var(--ok)}
+#log{padding-left:18px;margin:0;font-size:.85rem}.yes{color:#7be0a4;font-weight:700}.no{color:#ff8b9a;font-weight:700}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;z-index:9}
+[hidden]{display:none!important}
+.box{background:var(--panel);padding:22px;border-radius:14px;text-align:center;max-width:320px}.box img{width:150px;border-radius:8px;display:block;margin:10px auto}
+@media(max-width:700px){#board{grid-template-columns:repeat(4,1fr);gap:5px}}

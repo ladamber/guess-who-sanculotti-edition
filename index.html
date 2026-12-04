@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Indovina chi? – Edizione Sanculotti</title><link rel="stylesheet" href="style.css?v=3"></head>
+<body>
+<header><h1>Indovina chi?</h1><p>Edizione Sanculotti · v3</p></header>
+<section id="menu">
+  <button id="soloBtn">👤 Gioca da solo (contro il computer)</button>
+  <button id="createBtn">👥 Due giocatori: crea stanza</button>
+  <div class="row"><input id="code" maxlength="4" placeholder="CODICE"><button id="joinBtn">Entra</button></div>
+  <p id="menuMsg"></p>
+</section>
+<section id="game" hidden>
+  <div class="bar"><span id="status"></span><button id="actionBtn">🎯 Indovina</button>
+    <label><input type="checkbox" id="auto"> Abbassa le card in automatico</label><button id="exitBtn">Esci</button></div>
+  <main><div id="board"></div>
+    <aside><div id="mine" hidden></div><h2>Domande</h2><div id="questions"></div><h2>Cronologia</h2><ul id="log"></ul></aside></main>
+</section>
+<div id="modal" hidden><div class="box"><h2 id="mTitle"></h2><img id="mImg" alt=""><p id="mText"></p><button id="mBtn">Rivincita</button></div></div>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="data.js?v=3"></script><script src="script.js?v=3"></script>
+</body></html>
