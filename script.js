@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id), IMG=i=>IMG_DIR+CH[i].img;
 let mode,peer,conn,isHost,phase,secret,oppSecret,ready,oppReady,myTurn,over,guessing,asked,cards,qbtns;
 const show=g=>{$('menu').hidden=g;$('game').hidden=!g}, setStatus=t=>$('status').textContent=t, msg=t=>$('menuMsg').textContent=t;
-const send=o=>conn&&conn.open&&conn.send(o);
+const send=o=>net&&net.send(o);
 
 function build(){
   $('board').innerHTML='';$('board').className='';$('questions').innerHTML='';$('log').innerHTML='';
@@ -63,24 +63,49 @@ function handle(d){
   else if(d.t==='res'){d.ok?end(true,d.secret,`Hai indovinato! Domande fatte: ${asked.size}.`):end(false,d.secret,'Sbagliato! Questo era il suo personaggio.')}
   else if(d.t==='again')startPick();
 }
-function wire(){
-  conn.on('open',startPick);conn.on('data',handle);
-  conn.on('close',()=>{if(!over){over=true;setStatus("L'avversario si è disconnesso");refresh()}});
-  if(conn.open)startPick();
+const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
+let net=null,roomCode='';
+// Trasporto: messaggi scambiati tramite broker MQTT pubblici (WebSocket). Più broker in parallelo, i doppioni si scartano.
+function openNet(code,role,onMsg,onState){
+  const other=role==='h'?'g':'h',sid=Math.random().toString(36).slice(2,9),base='indovinachi/v4/'+code+'/',seen=new Set(),cl=[],pend=[],timers={};
+  let seq=0,peer=null,joined=false,lastRx=Date.now(),n=0;
+  const live=()=>cl.filter(c=>c.connected);
+  const pub=env=>{const l=live();if(!l.length)pend.push(env);else l.forEach(c=>c.publish(base+role,env,{qos:1}))};
+  const raw=d=>pub(JSON.stringify({i:sid,s:seq++,to:peer,d}));
+  const open=()=>{if(!joined){joined=true;onState('open')}};
+  const recv=b=>{
+    let e;try{e=JSON.parse(b.toString())}catch(x){return}
+    const k=e.i+':'+e.s;if(seen.has(k))return;seen.add(k);
+    if(role==='h'){if(e.d.t==='hello'&&!peer)peer=e.i;if(e.i!==peer)return}else if(e.to!==sid)return;
+    lastRx=Date.now();const d=e.d;
+    if(d.t==='hello'){raw({t:'welcome'});open()}else if(d.t==='welcome')open();else if(d.t!=='p')onMsg(d);
+  };
+  const hello=()=>{if(timers.h)return;const go=()=>{if(joined)return clearInterval(timers.h);if(++n>10){clearInterval(timers.h);return onState('timeout')}raw({t:'hello'})};timers.h=setInterval(go,1500);go()};
+  BROKERS.forEach(u=>{
+    const c=mqtt.connect(u,{clientId:'ic_'+sid+Math.random().toString(36).slice(2,5),connectTimeout:8000,reconnectPeriod:3000});
+    c.on('connect',()=>{c.subscribe(base+other,{qos:1},()=>{while(pend.length)pub(pend.shift());if(role==='g'&&!joined)hello()});onState('srv',live().length)});
+    c.on('message',(t,b)=>recv(b));c.on('close',()=>onState('srv',live().length));c.on('error',()=>{});cl.push(c);
+  });
+  timers.p=setInterval(()=>{if(joined){raw({t:'p'});if(Date.now()-lastRx>25000){clearInterval(timers.p);onState('lost')}}},5000);
+  timers.s=setTimeout(()=>{if(!live().length)onState('noserver')},12000);
+  return{send:raw,close:()=>{Object.values(timers).forEach(t=>{clearInterval(t);clearTimeout(t)});cl.forEach(c=>c.end(true))}};
 }
-const net=()=>typeof Peer!=='undefined'||(msg('Modalità online non disponibile (connessione assente?)'),false);
+const needNet=()=>typeof mqtt!=='undefined'||(msg('Modalità online non disponibile: libreria non caricata (connessione assente o bloccata?)'),false);
+function onState(s,n){
+  if(s==='open')startPick();
+  else if(s==='srv')msg(isHost?`Codice stanza: ${roomCode} — comunicalo al tuo avversario e attendi… (server collegati: ${n})`:`Cerco la stanza ${roomCode}… (server collegati: ${n})`);
+  else if(s==='timeout')msg(`Stanza ${roomCode} non trovata: controlla il codice e che l'amico l'abbia già creata.`);
+  else if(s==='noserver')msg('Impossibile raggiungere i server di gioco: la rete potrebbe bloccarli. Prova con un’altra rete (es. hotspot del telefono).');
+  else if(s==='lost'&&!over){over=true;setStatus("L'avversario si è disconnesso");refresh()}
+}
 function host(){
-  if(!net())return;isHost=true;const code=[...Array(4)].map(()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random()*24)]).join('');
-  peer=new Peer('indovinachi-'+code);
-  peer.on('open',()=>msg(`Codice stanza: ${code} — comunicalo al tuo avversario e attendi…`));
-  peer.on('connection',c=>{if(conn)return c.close();conn=c;wire()});
-  peer.on('error',e=>e.type==='unavailable-id'?host():msg('Errore di connessione: '+e.type));
+  if(!needNet())return;if(net)net.close();isHost=true;
+  roomCode=[...Array(4)].map(()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random()*24)]).join('');
+  msg('Connessione ai server…');net=openNet(roomCode,'h',handle,onState);
 }
 function join(){
   const code=$('code').value.trim().toUpperCase();if(code.length!==4)return msg('Inserisci il codice di 4 lettere');
-  if(!net())return;isHost=false;peer=new Peer();
-  peer.on('open',()=>{conn=peer.connect('indovinachi-'+code,{reliable:true});wire();msg('Connessione in corso…')});
-  peer.on('error',e=>msg(e.type==='peer-unavailable'?'Stanza non trovata: controlla il codice':'Errore di connessione: '+e.type));
+  if(!needNet())return;if(net)net.close();isHost=false;roomCode=code;msg('Connessione ai server…');net=openNet(code,'g',handle,onState);
 }
 $('soloBtn').onclick=startSolo;$('createBtn').onclick=host;$('joinBtn').onclick=join;$('exitBtn').onclick=()=>location.reload();
 $('mBtn').onclick=()=>{if(mode==='solo')startSolo();else{send({t:'again'});startPick()}};

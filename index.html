@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="it"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Indovina chi? – Edizione Sanculotti</title><link rel="stylesheet" href="style.css?v=3"></head>
+<title>Indovina chi? – Edizione Sanculotti</title><link rel="stylesheet" href="style.css?v=4"></head>
 <body>
-<header><h1>Indovina chi?</h1><p>Edizione Sanculotti · v3</p></header>
+<header><h1>Indovina chi?</h1><p>Edizione Sanculotti · v4</p></header>
 <section id="menu">
   <button id="soloBtn">👤 Gioca da solo (contro il computer)</button>
   <button id="createBtn">👥 Due giocatori: crea stanza</button>
@@ -16,6 +16,7 @@
     <aside><div id="mine" hidden></div><h2>Domande</h2><div id="questions"></div><h2>Cronologia</h2><ul id="log"></ul></aside></main>
 </section>
 <div id="modal" hidden><div class="box"><h2 id="mTitle"></h2><img id="mImg" alt=""><p id="mText"></p><button id="mBtn">Rivincita</button></div></div>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<script src="data.js?v=3"></script><script src="script.js?v=3"></script>
+<script src="https://cdn.jsdelivr.net/npm/mqtt@4.3.7/dist/mqtt.min.js"></script>
+<script>window.mqtt||document.write('<script src="https://unpkg.com/mqtt@4.3.7/dist/mqtt.min.js"><\/script>')</script>
+<script src="data.js?v=4"></script><script src="script.js?v=4"></script>
 </body></html>
